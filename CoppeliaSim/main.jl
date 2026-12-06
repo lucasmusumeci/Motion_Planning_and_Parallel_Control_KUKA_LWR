@@ -4,16 +4,18 @@ using Plots
 
 #connexion avec VREP
 PATHCSIM="/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/CoppeliaSim/";
-include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/CoppeliaSim/lib-robotique.jl"); 
+include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/CoppeliaSim/lib-robotique.jl");
 include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/CoppeliaSim/lib-CSim.jl");
 
 global clientID=startsimulation(simx_opmode_oneshot) # On lance une instance de connexion avec VREP
 
-if clientID==0 println("Connexion établie")
-    else println("Erreur de connexion")
+if clientID==0
+    println("Connexion établie")
+else
+    println("Erreur de connexion")
 end
 
-T7=zeros(4,4);
+T7=zeros(4, 4);
 init_pos()
 
 global rob=CreateRobotKukaLwr();
@@ -23,12 +25,13 @@ Posinit = [-0.3668, -0.0379, 0.8634];
 
 # Desired end-effector position
 #global Pref = [0.0, -0.0379, 0.5];
-#global Pref = [2.0, 0.0, 2.0];
-global Pref = [0.15, -0.0379, 0.5];
-#global Pref = [0.5, -0.0379, 0.9];
-#global Pref = [-0.3, -0.0379, 5.0];
+#global Pref = [2.0, 0.0, 2.0];          # example to test unreachable position
+#global Pref = [0.15, -0.0379, 0.5];     # straight line example
+#global Pref = [0.6, -0.0379, 0.3];      # example to test horizontal path generation
+global Pref = [-0.3668, -0.0379, 0.1];  # example to test vertical path generation
 
-# Joint limits (unused here since the problem is without limits)
+
+# Joint limits
 θmin = [-1.2, -1.2, -1.2, -1.2, -1.2, -1.2, -1.2];
 θmax = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
 
@@ -36,9 +39,9 @@ global Pref = [0.15, -0.0379, 0.5];
 # θmax = [170, 120, 170, 120, 170, 120, 170] *pi/180;
 
 # Obstacles are represented as (x center, z center, radius) tuples.
-#global obstacles = [(-0.15, 0.5, 0.15), (0.0, 0.0, 0.2)];
-global obstacles = [(-0.15, 0.7, 0.15), (-0.10, 0.3, 0.2), (0.0, 0.8, 0.15)];
-#global obstacles = [(-0.36, 1.3, 0.2), (1.2, 4.0, 0.4), (-2.0, 3.0, 0.6)];
+#global obstacles = [(-0.15, 0.5, 0.15), (0.0, 0.0, 0.2)];  # straight line example
+#global obstacles = [(0.30, 0.30, 0.20), (-0.20, 0.20, 0.25), (-0.60, 0.20, 0.25), (0.0, 0.8, 0.25), (0.0, 1.2, 0.25)]; # example to test horizontal path generation
+global obstacles = [(-0.45, 0.65, 0.1), (0.0, 0.45, 0.3), (-0.8, 0.45, 0.3), (-0.35, 0.25, 0.1)]; # example to test vertical path generation
 
 # Position of the end effector for a joint vector x
 function Pos(x)
@@ -57,40 +60,40 @@ function MGI(target, θstart; tolerance=1e-3)
     θ = Optim.minimizer(result)
     position_error = norm(target - Pos(θ))
     position_error <= tolerance ||
-        error("MGI failed to reach target; position error = $position_error")
+        println("MGI failed to reach target; position error = $position_error")
     return θ
 end
 
 function inverseKinematicsPos(θi, Pf, rob, dP, dt)
-    q = θi;
+    q = θi
     q_collect = Vector{Vector{Float64}}()
     push!(q_collect, copy(q))
     t0 = time()
     # First time to get inside the while
-    Te = MGD(q, rob);
-    Pe = Te[1:3,4];
-    ϵP = Pf .- Pe;
-    i=0;
+    Te = MGD(q, rob)
+    Pe = Te[1:3, 4]
+    ϵP = Pf .- Pe
+    i=0
     Kp = 1.0
     while norm(ϵP) > 1e-4 && i < 1000
-        ϵP = Pf .- Pe;
-        dPe = Kp*ϵP .+ dP;
-        J = Jacobian(q, rob, Pe)[1:3, :];
+        ϵP = Pf .- Pe
+        dPe = Kp*ϵP .+ dP
+        J = Jacobian(q, rob, Pe)[1:3, :]
         dq = LinearAlgebra.pinv(J) * dPe
 
-        q = q + dq*dt;
-        push!(q_collect, copy(q))  
-        setjointposition(clientID,q,7,simx_opmode_oneshot,objectname_kuka)
+        q = q + dq*dt
+        push!(q_collect, copy(q))
+        setjointposition(clientID, q, 7, simx_opmode_oneshot, objectname_kuka)
         t1 = time()
-        sleep(max(0.0,round(dt-(t1-t0), digits=4)))
+        sleep(max(0.0, round(dt-(t1-t0), digits=4)))
 
         # Recalcul de Pe avec MGDrob
         t0 = time()
-        Te = MGD(q, rob);
-        Pe = Te[1:3,4]
+        Te = MGD(q, rob)
+        Pe = Te[1:3, 4]
         i=i+1
     end
-    
+
     return q_collect
 end
 
@@ -133,78 +136,78 @@ On constate ça par le fait qu'il ne va pas forcement trouver le chemin tout dro
 =#
 function path_generator(pa, pb, obstacles; n_samples=100, verbose=false)
     # ---------- Changement de repere ----------
-    A  = [pa[1], pa[3]]
-    B  = [pb[1], pb[3]]
+    A = [pa[1], pa[3]]
+    B = [pb[1], pb[3]]
     AB = B - A
-    L  = norm(AB)
+    L = norm(AB)
     L > 1e-9 || error("path_generator : A et B sont confondus")
- 
+
     ex = AB / L                  # axe Ox local (A -> B)
     ez = [-ex[2], ex[1]]         # axe Oz local (rotation +90 deg)
- 
-    to_local(p)  = [dot(p - A, ex), dot(p - A, ez)]
+
+    to_local(p) = [dot(p - A, ex), dot(p - A, ez)]
     to_global(q) = A + q[1]*ex + q[2]*ez
- 
+
     # Obstacles exprimes dans le repere local : (x_loc, z_loc, R)
     obs_loc = [(to_local([xc, zc])..., R) for (xc, zc, R) in obstacles]
- 
+
     xs = range(0.0, L, length=n_samples)
- 
+
     # ---------- Multi-start ----------
     angles_deg = [80.0, 40.0, 0.0, -40.0, -80.0]
 
- 
-    best_c    = nothing
+
+    best_c = nothing
     best_cost = Inf
- 
+
     for ang in angles_deg
-        s  = tan(deg2rad(ang))
+        s = tan(deg2rad(ang))
         # Estimation initiale : z0(x) = s*x*(1 - x/L)
         # (passe par A et B, pente s en A)
         c0 = [0.0, s, -s/L, 0.0, 0.0, 0.0]
- 
+
         model = Model(Ipopt.Optimizer)
         set_silent(model)
         @variable(model, c[1:6])
         set_start_value.(c, c0)
- 
+
         z(x) = sum(c[k]*x^(k-1) for k in 1:6)
- 
+
         @objective(model, Min, sum(c[k]^2 for k in 3:6))
- 
+
         @constraint(model, z(0.0) == 0.0)
-        @constraint(model, z(L)   == 0.0)
+        @constraint(model, z(L) == 0.0)
         for (xc, zc, R) in obs_loc, x in xs
             @constraint(model, (x - xc)^2 + (z(x) - zc)^2 >= R^2)
         end
- 
+
         println("optimize! time :")
         @time optimize!(model)
- 
+
         status = termination_status(model)
         ok = has_values(model) &&
-             status in (MOI.LOCALLY_SOLVED, MOI.ALMOST_LOCALLY_SOLVED)
- 
+            status in (MOI.LOCALLY_SOLVED, MOI.ALMOST_LOCALLY_SOLVED)
+
         if ok
             cost = objective_value(model)
             verbose && println("  depart ", ang, " deg : cout = ", cost, " (", status, ")")
             if cost < best_cost
                 best_cost = cost
-                best_c    = value.(c)
+                best_c = value.(c)
             end
         else
             verbose && println("  depart ", ang, " deg : echec (", status, ")")
         end
     end
- 
+
     best_c === nothing && error("path_generator : aucune des 5 optimisations n'a converge")
     verbose && println("Meilleur cout = ", best_cost)
- 
+
     # ---------- Retour dans le repere global ----------
     path = Tuple{Float64,Float64}[]
     for x in xs
         zl = sum(best_c[k]*x^(k-1) for k in 1:6)
-        g  = to_global([x, zl])
+        g = to_global([x, zl])
         push!(path, (g[1], g[2]))
     end
     return path
@@ -220,13 +223,14 @@ function plot_path(path, pa, pb, obstacles)
 
     for (i, (xc, zc, radius)) in enumerate(obstacles)
         scatter!([xc], [zc], label=(i == 1 ? "centre du cercle" : nothing), color=:green, markerstrokecolor=:black, markersize=5)
-        
+
         theta = range(0, 2pi, length=100)
         ox = xc .+ radius * cos.(theta)
         oz = zc .+ radius * sin.(theta)
-        
-        couleur = (i == 1 ? :orange : :red)
-        plot!(ox, oz, label="Obstacle $i", color=couleur, ls=:dash, lw=1.5)
+
+        colors = (:orange, :blue, :green, :purple, :red)
+        color = colors[mod1(i, length(colors))]
+        plot!(ox, oz, label="Obstacle $i", color=color, ls=:dash, lw=1.5)
     end
 
     display(plt)
@@ -275,6 +279,8 @@ println("Initial joint conditions θinit = ", θinit)
 # sleep(2)
 
 println("path_generator time :")
-path = @time path_generator(Posinit, Pref, obstacles, n_samples = 50)
+path = @time path_generator(Posinit, Pref, obstacles, n_samples=50)
 plot_path(path, Posinit, Pref, obstacles)
-execute_path(path, θinit, Posinit, Pref, 0.05; tolerance=1e-3)
+joint_path = execute_path(path, θinit, Posinit, Pref, 0.05; tolerance=1e-3)
+
+println("Final error = ", norm(Pref - MGD(joint_path[end], rob)[1:3, 4]));
