@@ -4,9 +4,9 @@ using Plots
 using Statistics
 
 #connexion avec VREP
-PATHCSIM="/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/CoppeliaSim/";
-include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/CoppeliaSim/lib-robotique.jl");
-include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/CoppeliaSim/lib-CSim.jl");
+PATHCSIM="/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/";
+include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/lib-robotique.jl");
+include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/lib-CSim.jl");
 
 global clientID=startsimulation(simx_opmode_oneshot) # On lance une instance de connexion avec VREP
 

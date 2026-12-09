@@ -12,7 +12,7 @@ addprocs(3)
 @everywhere using Optim, JuMP, Ipopt, LinearAlgebra
 
 # ---------------- Chemins ----------------
-@everywhere PATHCSIM = "/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/CoppeliaSim/"
+@everywhere PATHCSIM = "/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/"
 @everywhere include(PATHCSIM * "lib-robotique.jl")
 @everywhere include(PATHCSIM * "lib-CSim.jl")
 
