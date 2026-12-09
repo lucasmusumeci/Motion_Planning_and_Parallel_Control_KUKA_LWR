@@ -5,8 +5,8 @@ using Statistics
 
 #connexion avec VREP
 PATHCSIM="/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/";
-include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/lib-robotique.jl");
-include("/home/lucas/Documents/Polytech/S9/CmdAvancee/TP2/lib-CSim.jl");
+include(PATHCSIM * "lib-robotique.jl")
+include(PATHCSIM * "lib-CSim.jl")
 
 global clientID=startsimulation(simx_opmode_oneshot) # On lance une instance de connexion avec VREP
 
@@ -101,7 +101,7 @@ end
 #= Le probleme de cette methode est qu'elle ne fonctionne que si on se déplace principalement selon l'axe Ox
 De plus, j'ai l'impresion que le solveur établi de lui même des conditions initiales (principalement la direction de départ du chemin) qui ne sont pas forcément les meilleures.
 Le soucis est qu'il ne va plus modifier ces valeurs initiales une fois établies.
-On constate ça par le fait qu'il ne va pas forcement trouver le chemin tout droit s'il n'y a pas d'obstacles entre les deux points
+On constate ça par le fait qu'il ne va pas forcement trouver le chemin tout droit s'il n'y a pas d'obstacles entre les deux points.
 =#
 # function path_generator(pa, pb, obstacles)   # obstacles = [(xc, zc, R), ...]
 #     xa, za = pa[1], pa[3]
