@@ -10,13 +10,13 @@ Commande en position d'un robot manipulateur redondant à 7 ddl de type **Kuka L
 | `main_parallel.jl` | Architecture à 3 tâches cadencées (chemin, MGI, envoi) distribuées sur 3 processus avec `Distributed` |
 | `lib-robotique.jl` | Modèle du Kuka LWR (paramètres DH, MGD, jacobienne, CoM, conversions d'angles d'Euler)|
 | `lib-CSim.jl` | Interface Julia vers CoppeliaSim via la remote API (`ccall`)|
-| `KUKA_LWR.ttt` | Scène CoppeliaSim du robot Kuka LWR |
+| `KUKA-LWR.ttt` | Scène CoppeliaSim du robot Kuka LWR |
 | `report.tex` | Rapport LaTeX du TP |
 
 ## Prérequis
 
 - Julia v1.10
-- CoppeliaSim, avec la scène `KUKA_LWR.ttt`
+- CoppeliaSim, avec la scène `KUKA-LWR.ttt`
 - La legacy remote API de CoppeliaSim (`.dll`, `.so` ou `.dylib` selon le système), copiée dans le répertoire du projet
 - Packages Julia :
 
